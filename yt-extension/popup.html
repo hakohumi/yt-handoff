@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Handoff</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f0f0f;
+      color: #e8e8e8;
+      font-family: 'DM Sans', sans-serif;
+      width: 300px;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .logo-icon {
+      width: 28px;
+      height: 28px;
+      background: #ff4e4e;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-icon svg {
+      width: 16px;
+      height: 16px;
+      fill: #fff;
+    }
+
+    .header-text {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e8e8e8;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      padding: 8px 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #ff4e4e;
+    }
+
+    input[type="text"]::placeholder {
+      color: #3a3a3a;
+    }
+
+    .url-display {
+      margin-top: 12px;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: #555;
+      word-break: break-all;
+      line-height: 1.5;
+      min-height: 36px;
+    }
+
+    .url-display.has-url {
+      color: #aaa;
+    }
+
+    button#sendBtn {
+      margin-top: 14px;
+      width: 100%;
+      background: #ff4e4e;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button#sendBtn:hover:not(:disabled) {
+      background: #e03c3c;
+    }
+
+    button#sendBtn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      text-align: center;
+      min-height: 16px;
+      color: #4caf50;
+    }
+
+    .status.error { color: #ff4e4e; }
+    .status.info  { color: #888; }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #1e1e1e;
+      margin: 16px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <span class="header-text">YouTube Handoff</span>
+  </div>
+
+  <label for="topic">ntfy トピック</label>
+  <input type="text" id="topic" placeholder="my-yt-handoff-topic" autocomplete="off" spellcheck="false" />
+
+  <hr class="divider" />
+
+  <label>送信するURL</label>
+  <div class="url-display" id="urlDisplay">YouTubeタブを開いてください</div>
+
+  <button id="sendBtn" disabled>スマホに送信</button>
+  <div class="status" id="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Handoff</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f0f0f;
+      color: #e8e8e8;
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 16px;
+      padding: 32px 28px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: #ff4e4e;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-icon svg {
+      width: 20px;
+      height: 20px;
+      fill: #fff;
+    }
+
+    .logo-text {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #e8e8e8;
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #ff4e4e;
+    }
+
+    input[type="text"]::placeholder {
+      color: #444;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #555;
+      margin-top: 8px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .hint a {
+      color: #ff4e4e;
+      text-decoration: none;
+    }
+
+    .hint a:hover {
+      text-decoration: underline;
+    }
+
+    button {
+      margin-top: 20px;
+      width: 100%;
+      background: #ff4e4e;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button:hover {
+      background: #e03c3c;
+    }
+
+    button:active {
+      opacity: 0.8;
+    }
+
+    .status {
+      margin-top: 14px;
+      font-size: 13px;
+      text-align: center;
+      min-height: 18px;
+      color: #4caf50;
+    }
+
+    .status.error {
+      color: #ff4e4e;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #222;
+      margin: 24px 0;
+    }
+
+    .how-to {
+      font-size: 13px;
+      color: #666;
+      line-height: 1.7;
+    }
+
+    .how-to ol {
+      padding-left: 18px;
+    }
+
+    .how-to li {
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <span class="logo-text">YouTube Handoff</span>
+    </div>
+
+    <h2>設定</h2>
+    <label for="topic">ntfy トピック名</label>
+    <input type="text" id="topic" placeholder="my-yt-handoff-topic" autocomplete="off" spellcheck="false" />
+    <p class="hint">
+      <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy.sh</a> で使うトピック名を入力してください。<br>
+      推測されにくいランダムな文字列を推奨します。
+    </p>
+
+    <button id="saveBtn">保存</button>
+    <div class="status" id="status"></div>
+
+    <hr class="divider" />
+
+    <div class="how-to">
+      <strong style="color:#aaa; font-size:13px;">使い方</strong>
+      <ol style="margin-top:10px;">
+        <li>スマホでこのページをホーム画面に追加してPWAとしてインストール</li>
+        <li>YouTubeアプリで「共有」→「YouTube Handoff」を選択</li>
+        <li>PCでntfyの通知を受け取り、続きを再生</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const topicInput = document.getElementById('topic');
+    const saveBtn = document.getElementById('saveBtn');
+    const statusEl = document.getElementById('status');
+
+    // Load saved topic
+    const saved = localStorage.getItem('ntfy_topic');
+    if (saved) topicInput.value = saved;
+
+    saveBtn.addEventListener('click', () => {
+      const topic = topicInput.value.trim();
+      if (!topic) {
+        statusEl.textContent = 'トピック名を入力してください';
+        statusEl.className = 'status error';
+        return;
+      }
+      localStorage.setItem('ntfy_topic', topic);
+      statusEl.textContent = '保存しました ✓';
+      statusEl.className = 'status';
+      setTimeout(() => { statusEl.textContent = ''; }, 2500);
+    });
+
+    topicInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveBtn.click();
+    });
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/yt-handoff/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

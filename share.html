@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Handoff — 送信中</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f0f0f;
+      color: #e8e8e8;
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 16px;
+      padding: 32px 28px;
+      text-align: center;
+    }
+
+    .icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 28px;
+      background: #222;
+      transition: background 0.3s;
+    }
+
+    .icon.sending { background: #1a2a3a; }
+    .icon.success { background: #1a2e1a; }
+    .icon.error   { background: #2e1a1a; }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .url {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: #555;
+      word-break: break-all;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .message {
+      font-size: 14px;
+      color: #888;
+      line-height: 1.5;
+    }
+
+    .message.error { color: #ff4e4e; }
+    .message.success { color: #4caf50; }
+
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #333;
+      border-top-color: #ff4e4e;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-bottom: 16px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .setup-link {
+      display: inline-block;
+      margin-top: 18px;
+      font-size: 13px;
+      color: #ff4e4e;
+      text-decoration: none;
+    }
+
+    .setup-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon" id="icon">⏳</div>
+    <h1 id="heading">送信中...</h1>
+    <div class="url" id="urlDisplay"></div>
+    <div class="message" id="message"></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const rawUrl = params.get('url') || params.get('text') || '';
+
+    // Extract YouTube URL from the raw value
+    const ytMatch = rawUrl.match(/https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/\S+/);
+    const url = ytMatch ? ytMatch[0] : rawUrl;
+
+    const iconEl = document.getElementById('icon');
+    const headingEl = document.getElementById('heading');
+    const urlDisplay = document.getElementById('urlDisplay');
+    const messageEl = document.getElementById('message');
+
+    if (url) {
+      urlDisplay.textContent = url;
+    }
+
+    function setState(state, heading, msg) {
+      iconEl.className = 'icon ' + state;
+      iconEl.textContent = state === 'sending' ? '' : state === 'success' ? '✓' : '✗';
+      if (state === 'sending') {
+        const spinner = document.createElement('div');
+        spinner.className = 'spinner';
+        iconEl.appendChild(spinner);
+      }
+      headingEl.textContent = heading;
+      messageEl.textContent = msg;
+      messageEl.className = 'message' + (state === 'error' ? ' error' : state === 'success' ? ' success' : '');
+    }
+
+    async function send() {
+      const topic = localStorage.getItem('ntfy_topic');
+
+      if (!topic) {
+        setState('error', '設定が必要です', 'ntfyトピック名が設定されていません。');
+        const link = document.createElement('a');
+        link.href = '/yt-handoff/';
+        link.className = 'setup-link';
+        link.textContent = '→ 設定画面を開く';
+        document.querySelector('.card').appendChild(link);
+        return;
+      }
+
+      if (!url) {
+        setState('error', 'URLが見つかりません', '有効なYouTube URLを共有してください。');
+        return;
+      }
+
+      setState('sending', '送信中...', 'PCに通知を送っています');
+
+      try {
+        const res = await fetch('https://ntfy.sh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic: topic,
+            title: '▶ YouTubeの続きはこちら',
+            message: url,
+            click: url,
+            tags: ['arrow_forward']
+          })
+        });
+
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        setState('success', '送信完了！', 'PCで通知を確認してください');
+        setTimeout(() => window.close(), 1500);
+      } catch (err) {
+        setState('error', '送信失敗', err.message || 'ネットワークエラーが発生しました');
+      }
+    }
+
+    send();
+  </script>
+</body>
+</html>
